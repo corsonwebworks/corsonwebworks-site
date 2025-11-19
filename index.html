@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corson WebWorks</title>
+<style>
+/* Basic Reset */
+* { margin:0; padding:0; box-sizing:border-box; font-family: Arial, sans-serif; }
+body { background:#f0f2f5; color:#333; }
+header { background: linear-gradient(135deg,#0056b3,#0077ff); color:white; text-align:center; padding:80px 20px; position:relative; overflow:hidden; }
+header h1 { font-size:3em; animation:fadeDown 1s ease-out; }
+header p { font-size:1.2em; margin-top:10px; animation:fadeUp 1s ease-out; }
+@keyframes fadeDown { from {opacity:0; transform:translateY(-20px);} to {opacity:1; transform:translateY(0);} }
+@keyframes fadeUp { from {opacity:0; transform:translateY(20px);} to {opacity:1; transform:translateY(0);} }
+
+/* Animated background circles */
+.circle { position:absolute; border-radius:50%; background:rgba(0,119,255,0.1); animation:float 10s infinite alternate; }
+@keyframes float { 0% { transform: translateY(0px) translateX(0px); } 100% { transform: translateY(-50px) translateX(50px); } }
+
+/* Packages */
+section.packages { padding:50px 20px; max-width:1000px; margin:0 auto; text-align:center; }
+.package-card { display:inline-block; background:white; width:250px; margin:20px; padding:25px; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.1); cursor:pointer; transition:0.3s; }
+.package-card:hover { transform: translateY(-10px); box-shadow:0 12px 25px rgba(0,0,0,0.2); }
+.package-card.selected { border:3px solid #ffcc00; }
+.package-card h3 { color:#0077ff; margin-bottom:10px; }
+.package-card p { font-weight:bold; margin-top:10px; }
+
+/* Checkout */
+.checkout { max-width:500px; margin:40px auto; background:white; padding:30px; border-radius:15px; box-shadow:0 5px 20px rgba(0,0,0,0.1); }
+.checkout input { width:100%; padding:12px; margin:10px 0; border-radius:5px; border:1px solid #ccc; }
+.checkout button { background:#0077ff; color:white; padding:12px 25px; border:none; border-radius:5px; cursor:pointer; font-size:1em; transition:0.3s; }
+.checkout button:hover { background:#0056b3; transform:scale(1.05); }
+
+.confirmation { text-align:center; }
+.confirmation h2 { color:#28a745; }
+
+@media(max-width:768px){ .package-card{ width:80%; margin:10px auto; display:block; } }
+</style>
+</head>
+<body>
+
+<!-- Animated circles -->
+<div class="circle" style="top:50px; left:20px; width:100px; height:100px;"></div>
+<div class="circle" style="top:200px; left:300px; width:150px; height:150px;"></div>
+<div class="circle" style="top:400px; left:150px; width:120px; height:120px;"></div>
+
+<header>
+<h1>Corson WebWorks</h1>
+<p>Beautiful Websites. Modern Animations. Full Checkout.</p>
+</header>
+
+<section class="packages">
+<h2>Our Packages</h2>
+<div class="package-card" data-name="Starter Package" data-price="499">
+  <h3>Starter Package</h3>
+  <p>$499</p>
+  <ul>
+    <li>Up to 5 Pages</li>
+    <li>Responsive Design</li>
+    <li>Basic SEO</li>
+  </ul>
+</div>
+<div class="package-card" data-name="Business Package" data-price="999">
+  <h3>Business Package</h3>
+  <p>$999</p>
+  <ul>
+    <li>Up to 10 Pages</li>
+    <li>Advanced SEO</li>
+    <li>E-commerce Integration</li>
+  </ul>
+</div>
+<div class="package-card" data-name="Premium Package" data-price="1499">
+  <h3>Premium Package</h3>
+  <p>$1499</p>
+  <ul>
+    <li>Unlimited Pages</li>
+    <li>Full SEO & Analytics</li>
+    <li>E-commerce & Payment Integration</li>
+  </ul>
+</div>
+</section>
+
+<section class="checkout">
+<h2>Checkout</h2>
+<p class="selected-package"></p>
+<p class="total"></p>
+<input type="text" id="name" placeholder="Your Name" required>
+<input type="email" id="email" placeholder="Your Email" required>
+<div id="card-container"></div>
+<button id="pay-button">Pay Now</button>
+<p id="message" style="color:green;text-align:center;"></p>
+</section>
+
+<div class="confirmation" style="display:none;">
+<h2>✅ Thank you!</h2>
+<p>Your purchase has been received.</p>
+</div>
+
+<!-- Square SDK -->
+<script type="text/javascript" src="https://sandbox.web.squarecdn.com/v1/square.js"></script>
+<script>
+let selectedPackage = null;
+const packageCards = document.querySelectorAll('.package-card');
+packageCards.forEach(card => {
+  card.addEventListener('click', () => {
+    packageCards.forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedPackage = {name:card.dataset.name, price:card.dataset.price};
+    document.querySelector('.selected-package').textContent = 'Selected Package: '+selectedPackage.name;
+    document.querySelector('.total').textContent = 'Total: $'+selectedPackage.price;
+  });
+});
+
+// Initialize Square
+const payments = Square.payments('sandbox-sq0idb-xAM7ukfTUu2Vhrb3vKEekw','L586HS9QVCC4N');
+let card;
+async function initCard(){ card = await payments.card(); await card.attach('#card-container'); }
+initCard();
+
+// Handle payment
+document.getElementById('pay-button').addEventListener('click', async () => {
+  if(!selectedPackage){ alert('Select a package'); return; }
+  const name = document.getElementById('name').value;
+  const email = document.getElementById('email').value;
+  if(!name||!email){ alert('Fill in details'); return; }
+
+  try{
+    const result = await card.tokenize();
+    if(result.status==='OK'){
+      // Send token to backend
+      const response = await fetch('https://YOUR_BACKEND_URL/charge',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({token:result.token,amount:selectedPackage.price,name,email})
+      });
+      const data = await response.json();
+      if(response.ok){
+        document.querySelector('.checkout').style.display='none';
+        document.querySelector('.confirmation').style.display='block';
+      } else { alert('Payment failed: '+JSON.stringify(data)); }
+    } else { alert('Card tokenization failed'); }
+  } catch(e){ console.error(e); alert('Error: '+e); }
+});
+</script>
+
+</body>
+</html>
